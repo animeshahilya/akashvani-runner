@@ -13,6 +13,12 @@ on:
     - cron: '17 3 * * *'
   workflow_dispatch: # Allow manual triggering
 
+# Every push goes through a PAT (AKASHVANI_PAT, DATA_REPO_TOKEN), so the run's own token only
+# reads. This repo is public: a token with write access here is one leaked step away from a
+# rewritten workflow.
+permissions:
+  contents: read
+
 jobs:
   discover:
     runs-on: ubuntu-latest
@@ -118,7 +124,7 @@ jobs:
       - name: Commit and push changes
         id: commit
         continue-on-error: true # let the retry step below get a chance before failing the job
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           # No-ops cleanly if none of the three scripts found anything new or confirmed-dead-and-
           # refreshed this run - git-auto-commit-action skips committing on an unchanged working

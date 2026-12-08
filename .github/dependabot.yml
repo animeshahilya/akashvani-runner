@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Keeps the actions current, including the commit SHA git-auto-commit-action is pinned to.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

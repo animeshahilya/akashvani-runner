@@ -19,6 +19,12 @@ on:
     # gate (see its own comment), just never against a PR diff.
   workflow_dispatch: # Allow manual triggering
 
+# Every push goes through a PAT (AKASHVANI_PAT, DATA_REPO_TOKEN), so the run's own token only
+# reads. This repo is public: a token with write access here is one leaked step away from a
+# rewritten workflow.
+permissions:
+  contents: read
+
 jobs:
   test:
     # Runs before every scheduled/manual scrape, as a gate on scrape-and-update below - a
@@ -122,7 +128,7 @@ jobs:
       # and saves its own updated one back (the standard rolling-cache shape - a fixed key would
       # be written once and then never updated again).
       - name: Restore the conditional-fetch cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: fetch_cache.json
           key: fetch-cache-${{ github.run_id }}
@@ -223,7 +229,7 @@ jobs:
       - name: Commit and push changes
         id: commit
         continue-on-error: true # let the retry step below get a chance before failing the job
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           # added/removed/added_tv/removed_tv come from the scrape step's own GITHUB_OUTPUT (see
           # write_github_output() in scrape_radio.py) - empty if that step didn't run (e.g. it
@@ -304,7 +310,7 @@ jobs:
       - name: Commit and push mirrored data
         id: mirror_commit
         continue-on-error: true # let the retry step below get a chance before failing the job
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           repository: akashvani-data
           commit_message: "chore: sync from animeshahilya/akashvani (+${{ steps.scrape.outputs.added }}/-${{ steps.scrape.outputs.removed }} stations, +${{ steps.scrape.outputs.added_tv }}/-${{ steps.scrape.outputs.removed_tv }} channels)"
@@ -354,7 +360,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Keep this run's generated data when something failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: akashvani-data-${{ github.run_id }}
           path: ${{ steps.rescue.outputs.paths }}
