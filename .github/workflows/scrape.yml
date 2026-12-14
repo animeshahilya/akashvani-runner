@@ -290,19 +290,20 @@ jobs:
 
       # This repo (akashvani-runner) holds only workflow definitions; animeshahilya/akashvani holds
       # the scraper's source (private, checked out above); animeshahilya/akashvani-data is a third,
-      # deliberately public repo holding nothing but the two published JSON files, so the Tarang
-      # app can keep fetching them unauthenticated (no token/proxy needed in the app) even though
-      # neither of the other two repos is public. DATA_REPO_TOKEN needs write access to
-      # akashvani-data only (Settings -> Secrets and variables -> Actions on *this* repo, not the
-      # private akashvani repo where it used to live).
-      - name: Checkout public data repo
+      # private repo holding nothing but the published files (stations.json, tv_channels.json,
+      # programme_guide.json). It was public until 2026-09-06; the Tarang app now reads it through
+      # its own Cloudflare Worker, which holds the read token, so neither the dataset nor its
+      # history is browsable on GitHub. DATA_REPO_TOKEN needs write access to akashvani-data only
+      # (Settings -> Secrets and variables -> Actions on *this* repo, not the private akashvani
+      # repo where it used to live).
+      - name: Checkout data repo
         uses: actions/checkout@v7
         with:
           repository: animeshahilya/akashvani-data
           path: akashvani-data
           token: ${{ secrets.DATA_REPO_TOKEN }}
 
-      - name: Mirror published data into the public repo
+      - name: Mirror published data into the data repo
         run: |
           cp stations.json tv_channels.json akashvani-data/
           if [ -f programme_guide.json ]; then cp programme_guide.json akashvani-data/; fi
@@ -327,7 +328,7 @@ jobs:
       # workflow_dispatch) happened to catch it back up, up to 24 hours later. Only the push is
       # retried, never a second commit attempt - the working tree is already clean at this point,
       # so re-running the commit action would just no-op anyway.
-      - name: Retry push to public data repo on transient failure
+      - name: Retry push to data repo on transient failure
         if: steps.mirror_commit.outcome == 'failure'
         working-directory: akashvani-data
         run: |

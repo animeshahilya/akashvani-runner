@@ -12,8 +12,9 @@ made during the run are pushed back to the private repo with the same token. Not
 private repo is stored in this repo, only pulled into the ephemeral runner for the duration of
 each job.
 
-`scrape.yml` additionally checks out the public `akashvani-data` repo (using the `DATA_REPO_TOKEN`
-secret) to mirror published station/channel JSON there for the Tarang app to fetch unauthenticated.
+`scrape.yml` additionally checks out the private `akashvani-data` repo (using the `DATA_REPO_TOKEN`
+secret) to mirror the published station, channel and programme guide JSON there. The Tarang app
+reads it through its own Cloudflare Worker, which holds the read token.
 
 The private `akashvani` repo keeps its own `test.yml`, which runs the same test suite on every
 push/PR to that repo's actual code - that gate has to stay there, since a workflow only fires on
