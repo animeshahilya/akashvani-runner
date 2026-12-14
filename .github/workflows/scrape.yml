@@ -341,6 +341,30 @@ jobs:
           source "$RUNNER_TEMP/push_with_rebase.sh"
           push_with_rebase "akashvani-data"
 
+      # Hands the published files to Tarang's Worker, which serves the app from its own database
+      # (worker/src/dataset.js in animeshahilya/Radio) rather than reading akashvani-data with a
+      # GitHub token. After the data repo, so the archive always has what the app gets. A refused
+      # upload fails this step (GitHub then emails); the Worker keeps serving its last good copy,
+      # and its cron flags uploads that stop arriving. DATA_UPLOAD_KEY is a secret of this repo
+      # and of the Worker only.
+      - name: Upload published data to the Worker
+        env:
+          DATA_UPLOAD_KEY: ${{ secrets.DATA_UPLOAD_KEY }}
+        run: |
+          if [ -z "$DATA_UPLOAD_KEY" ]; then
+            echo "DATA_UPLOAD_KEY is not set - skipping the upload."
+            exit 0
+          fi
+          for f in stations.json tv_channels.json programme_guide.json; do
+            [ -f "$f" ] || continue
+            gzip -9c "$f" > "$RUNNER_TEMP/$f.gz"
+            curl --fail-with-body --silent --show-error --max-time 120 --retry 3 --retry-all-errors \
+              -X PUT -H "Authorization: Bearer $DATA_UPLOAD_KEY" \
+              --data-binary "@$RUNNER_TEMP/$f.gz" \
+              "https://tarang-origin.animeshh-pr.workers.dev/data/$f"
+            echo
+          done
+
       # A scrape is ~13 minutes of real network work whose whole output is these files, and until
       # now any failure after the scrape (the push rejection in run 32932382449, a bad-data gate,
       # a runner timeout) destroyed all of it - the runner is torn down and the next run starts
