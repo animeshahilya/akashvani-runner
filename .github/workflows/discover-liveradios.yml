@@ -93,7 +93,14 @@ jobs:
         # 2026-08-18 occurrence (stalled Ubuntu package-list fetch silently ate a whole job's
         # timeout budget before the job-level timeout finally killed it).
         timeout-minutes: 10
-        run: playwright install-deps chromium
+        # Retried once without Microsoft's package list, which nothing here installs from: its 403
+        # on 2026-12-13 failed the whole apt update.
+        run: |
+          playwright install-deps chromium || {
+            sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+            sleep 20
+            playwright install-deps chromium
+          }
 
       - name: Install Chromium browser binary
         if: steps.playwright-cache.outputs.cache-hit != 'true'
