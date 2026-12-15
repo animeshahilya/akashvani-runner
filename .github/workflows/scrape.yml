@@ -229,7 +229,7 @@ jobs:
       - name: Commit and push changes
         id: commit
         continue-on-error: true # let the retry step below get a chance before failing the job
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           # added/removed/added_tv/removed_tv come from the scrape step's own GITHUB_OUTPUT (see
           # write_github_output() in scrape_radio.py) - empty if that step didn't run (e.g. it
@@ -311,7 +311,7 @@ jobs:
       - name: Commit and push mirrored data
         id: mirror_commit
         continue-on-error: true # let the retry step below get a chance before failing the job
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           repository: akashvani-data
           commit_message: "chore: sync from animeshahilya/akashvani (+${{ steps.scrape.outputs.added }}/-${{ steps.scrape.outputs.removed }} stations, +${{ steps.scrape.outputs.added_tv }}/-${{ steps.scrape.outputs.removed_tv }} channels)"
