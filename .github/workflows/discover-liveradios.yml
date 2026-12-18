@@ -138,7 +138,7 @@ jobs:
           # tree. Runs even if one script above failed, so the other two's real finds still get
           # published instead of being lost.
           commit_message: "chore: discover new community/devotional/genre radio stations from liveradios.in"
-          file_pattern: "manual_verified_radio.json"
+          file_pattern: "manual_verified_radio.json crawl_refusals.json"
           commit_author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
 
       # Same transient-push-failure pattern as scrape.yml's own retry steps - git-auto-commit-
@@ -158,9 +158,9 @@ jobs:
           # push, and a bare `git push` answers 0 to that - turning a run that committed nothing
           # into a green one. See scrape.yml's commit step for the day and a half of green runs
           # that shape actually cost.
-          if [ -n "$(git status --porcelain -- manual_verified_radio.json)" ]; then
-            echo "::error::The commit step failed without committing - manual_verified_radio.json is still uncommitted, so retrying the push cannot help and would report this run as green."
-            git status --porcelain -- manual_verified_radio.json
+          if [ -n "$(git status --porcelain -- manual_verified_radio.json crawl_refusals.json)" ]; then
+            echo "::error::The commit step failed without committing - its files are still uncommitted, so retrying the push cannot help and would report this run as green."
+            git status --porcelain -- manual_verified_radio.json crawl_refusals.json
             exit 1
           fi
           for attempt in 1 2 3; do
