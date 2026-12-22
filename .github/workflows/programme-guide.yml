@@ -1,0 +1,70 @@
+name: AIR programme guide after midnight
+
+# The scrape publishes the programme guide too, but its first run of the day lands between 6 and
+# 8 AM IST, and until then Tarang has only yesterday's guide, which it does not show. This fetches
+# the new day's cue sheets alone (~1 minute) soon after midnight IST.
+on:
+  schedule:
+    # 00:15, 01:45, 03:15 and 04:45 IST. Several, because GitHub starts scheduled runs hours late
+    # or not at all, and a station may put its sheet up after midnight; each run replaces the last.
+    - cron: '45 18 * * *'
+    - cron: '15 20 * * *'
+    - cron: '45 21 * * *'
+    - cron: '15 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: programme-guide
+  cancel-in-progress: false
+
+jobs:
+  publish-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The private repo with the scraper and stations.json, whose epg_url fields name the sheets.
+      - name: Checkout private akashvani repo
+        uses: actions/checkout@v7
+        with:
+          repository: animeshahilya/akashvani
+          token: ${{ secrets.AKASHVANI_PAT }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # No sheet for today yet is normal this early: it writes nothing and the next run tries again.
+      - name: Fetch AIR programme guide
+        id: guide
+        continue-on-error: true
+        env:
+          INDIA_PROBE_KEY: ${{ secrets.INDIA_PROBE_KEY }}
+        run: |
+          rm -f programme_guide.json
+          python -m scraper.programme_guide
+
+      # To the Worker only, which is where the app reads it. The day's first scrape archives the
+      # guide in akashvani-data.
+      - name: Upload the guide to the Worker
+        if: steps.guide.outcome == 'success'
+        env:
+          DATA_UPLOAD_KEY: ${{ secrets.DATA_UPLOAD_KEY }}
+        run: |
+          if [ -z "$DATA_UPLOAD_KEY" ]; then
+            echo "DATA_UPLOAD_KEY is not set - skipping the upload."
+            exit 0
+          fi
+          gzip -9c programme_guide.json > "$RUNNER_TEMP/programme_guide.json.gz"
+          curl --fail-with-body --silent --show-error --max-time 120 --retry 3 --retry-all-errors \
+            -X PUT -H "Authorization: Bearer $DATA_UPLOAD_KEY" \
+            --data-binary "@$RUNNER_TEMP/programme_guide.json.gz" \
+            "https://tarang-origin.animeshh-pr.workers.dev/data/programme_guide.json"
