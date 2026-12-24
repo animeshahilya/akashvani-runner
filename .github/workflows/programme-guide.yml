@@ -1,13 +1,14 @@
-name: AIR programme guide after midnight
+name: AIR programme guide for the new day
 
 # The scrape publishes the programme guide too, but its first run of the day lands between 6 and
 # 8 AM IST, and until then Tarang has only yesterday's guide, which it does not show. This fetches
-# the new day's cue sheets alone (~1 minute) soon after midnight IST.
+# the new day's cue sheets alone (~1 minute). AIR's site changes day at midnight UTC, 05:30 IST:
+# until then it has no sheet for today at all.
 on:
   schedule:
-    # 00:15, 01:45, 03:15 and 04:45 IST. Several, because GitHub starts scheduled runs hours late
-    # or not at all, and a station may put its sheet up after midnight; each run replaces the last.
-    - cron: '45 18 * * *'
+    # GitHub starts these 2.5 to 4.5 hours late: in practice about 00:30, 02:00 and 03:15 UTC, just
+    # after AIR's change of day. An earlier one (18:45) always ran before it and found nothing.
+    # Several, because a station may put its sheet up late; each run replaces the last.
     - cron: '15 20 * * *'
     - cron: '45 21 * * *'
     - cron: '15 23 * * *'
